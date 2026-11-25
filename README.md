@@ -17,9 +17,10 @@ Display Chinese lunar calendar (农历) with holiday information directly in you
 ## Requirements
 
 - DankMaterialShell 1.7 or later.
-- **System Package**: `ccal` is required for generating lunar calendar data.
 - **System Package**: `curl` is required for fetching holiday definitions.
 - Network connection for holiday data updates.
+
+Lunar calendar data is computed locally by the bundled [lunar-javascript](https://github.com/6tail/lunar-javascript) library — no external calendar package is needed.
 
 ## Configuration
 
@@ -28,13 +29,6 @@ To add the overview card, enable Chinese Calendar in Plugins, open the DDash ove
 1. Go to Plugin Settings.
 2. Customize the **Date Format** string (e.g., `ddd MM月dd日 LL`).
    - Supported tokens: `LL` (Lunar Date), `yyyy` (Year), `MM` (Month), etc.
-
-## Install ccal
-
-### Arch Linux / Manjaro
-```bash
-yay -S ccal
-```
 
 ## Permissions
 
@@ -46,7 +40,7 @@ yay -S ccal
 
 This project is based on and powered by:
 
-- **[ccal](http://ccal.chinesebay.com/ccal/ccal.htm)**: Provides the core lunar calendar calculation engine.
+- **[lunar-javascript](https://github.com/6tail/lunar-javascript)** (MIT): Provides the core lunar calendar calculation engine, bundled in `services/lunar.js`.
 - **[holiday-cn](https://github.com/NateScarlet/holiday-cn)**: Provides the holiday arrangement data source.
 
 ## Feedback & Contributions

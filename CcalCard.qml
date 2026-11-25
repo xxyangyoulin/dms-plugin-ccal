@@ -82,13 +82,9 @@ DashCardComponent {
 
         StyledText {
             width: parent.width
-            text: ChineseCalendarService.ccalChecking
-                ? I18n.trFor("chineseCalendar", "正在检查 ccal…")
-                : !ChineseCalendarService.ccalAvailable
-                    ? I18n.trFor("chineseCalendar", "未安装 ccal")
-                    : root.lunarInfo
-                        ? I18n.trFor("chineseCalendar", "农历 %1").arg(root.lunarInfo.fullLunarDate)
-                        : I18n.trFor("chineseCalendar", "正在加载农历…")
+            text: root.lunarInfo
+                ? I18n.trFor("chineseCalendar", "农历 %1").arg(root.lunarInfo.fullLunarDate)
+                : I18n.trFor("chineseCalendar", "正在加载农历…")
             font.pixelSize: Theme.fontSizeMedium
             color: root.contentColor
             elide: Text.ElideRight

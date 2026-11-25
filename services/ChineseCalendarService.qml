@@ -5,17 +5,12 @@ import QtQuick
 import Quickshell
 import qs.Common
 import qs.Services
+import "./lunar.js" as Lunar
 
 Singleton {
     id: root
 
     readonly property string pluginId: "chineseCalendar"
-    readonly property string ccalPath: "ccal"
-
-    // Ccal availability status
-    property bool ccalAvailable: false
-    property bool ccalChecking: false
-    signal ccalCheckCompleted
 
     // Lunar data cache
     property var lunarDataCache: ({})
@@ -36,11 +31,6 @@ Singleton {
     property var holidayFetchFailedAt: ({})
     readonly property int prefetchRetryHours: 6
 
-    // Chinese numbers for lunar day display
-    readonly property var chineseNums: ["", "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
-                        "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
-                        "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"]
-
     // Signals (use different names to avoid conflict with property changed signals)
     signal lunarDataUpdated
     signal holidayDataUpdated
@@ -48,42 +38,19 @@ Singleton {
     // Update dates every minute
     Timer {
         interval: 60000
-        running: ccalAvailable
+        running: true
         repeat: true
         triggeredOnStart: true
         onTriggered: {
-            if (ccalAvailable) {
-                refreshCurrentDayInfo()
-                loadHolidayData()
-            }
+            refreshCurrentDayInfo()
+            loadHolidayData()
         }
     }
 
-    // Initialize: check ccal availability and load cached holiday data
+    // Initialize: load current month data and cached holiday data
     Component.onCompleted: {
-        checkCcalAvailability()
+        loadCurrentMonthData()
         loadCachedHolidayData()
-    }
-
-    // Check if ccal command is available
-    function checkCcalAvailability() {
-        ccalChecking = true
-        Proc.runCommand("ccal-check", ["which", ccalPath], (stdout, exitCode) => {
-            ccalAvailable = (exitCode === 0)
-            ccalChecking = false
-            ccalCheckCompleted()
-            if (!ccalAvailable) {
-                console.info("[ChineseCalendarService] ccal not found, plugin will show installation prompt")
-            } else {
-                console.info("[ChineseCalendarService] ccal found, loading data")
-                loadCurrentMonthData()
-            }
-        }, 50)
-    }
-
-    // Recheck ccal availability (for refresh button)
-    function recheckCcalAvailability() {
-        checkCcalAvailability()
     }
 
     // Load holiday data for current year with caching.
@@ -303,63 +270,23 @@ Singleton {
     }
 
     function loadMonthData(year, month, forceRefresh) {
-        if (!ccalAvailable) return
-
         const monthKey = year + "-" + (month + 1).toString().padStart(2, "0")
 
         // Cache hit check - skip if already loaded (unless force refresh)
         if (!forceRefresh && lunarDataCache[monthKey]) return
-        const args = ["-x", "-g", "-u", (month + 1).toString(), year.toString()]
 
-        const fetchMonthKey = monthKey
-        Proc.runCommand("ccal-" + fetchMonthKey,
-            [ccalPath].concat(args),
-            (stdout, exitCode) => {
-                if (exitCode === 0) {
-                    parseCcalOutput(fetchMonthKey, stdout)
-                } else {
-                    console.warn("[ChineseCalendarService] ccal command failed for:", fetchMonthKey, "exitCode:", exitCode)
-                }
-            }, 50)
-    }
-
-    function parseCcalOutput(monthKey, output) {
         const monthData = {
             days: {},
             monthInfo: {}
         }
 
-        const monthMatch = output.match(/<ccal:month[^>]+cname="([^"]+)"/)
-        if (monthMatch) {
-            monthData.monthInfo.header = monthMatch[1].trim()
+        const daysInMonth = new Date(year, month + 1, 0).getDate()
+        for (let day = 1; day <= daysInMonth; day++) {
+            monthData.days[day.toString()] = buildDayData(year, month + 1, day)
         }
 
-        const dayRegex = /<ccal:day\s+value="(\d+)"[^>]*leap="([^"]*)"[^>]*cdate="(\d+)"[^>]*cmonthname="([^"]+)"[^>]*cdatename="([^"]+)"/g
-
-        let match
-        while ((match = dayRegex.exec(output)) !== null) {
-            const gregDay = match[1]
-            const isLeap = match[2] !== ""
-            const lunarDayNum = parseInt(match[3])
-            const lunarMonthName = match[4]
-            const displayName = match[5]
-
-            let lunarDayText = chineseNums[lunarDayNum]
-            const fullLunarDate = (isLeap ? "闰" : "") + lunarMonthName + lunarDayText
-
-            let solarTerm = ""
-            if (displayName !== lunarDayText && displayName !== lunarMonthName && displayName.indexOf("月") === -1) {
-                 solarTerm = displayName
-            }
-
-            monthData.days[gregDay] = {
-                lunarDay: displayName,
-                lunarDayRaw: lunarDayText,
-                lunarMonthName: lunarMonthName,
-                fullLunarDate: fullLunarDate,
-                solarTerm: solarTerm
-            }
-        }
+        // Month header reflects the lunar month covering the 1st of this month
+        monthData.monthInfo.header = buildLunarMonthHeader(Lunar.Solar.fromYmd(year, month + 1, 1).getLunar())
 
         lunarDataCache[monthKey] = monthData
         dataVersion++
@@ -371,8 +298,53 @@ Singleton {
             const dayKey = today.getDate().toString()
             const lunarDay = monthData.days[dayKey]?.lunarDay || ""
             currentLunarDay = lunarDay
-            currentLunarInfo = monthData.monthInfo.header || ""
+            currentLunarInfo = buildLunarMonthHeader(Lunar.Solar.fromYmd(today.getFullYear(), today.getMonth() + 1, today.getDate()).getLunar())
         }
+    }
+
+    // Lunar month names by month number (1-12), keeping the numeric style
+    // (十一月/十二月) instead of the aliases 冬月/腊月 for display consistency
+    readonly property var lunarMonthNames: ["正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"]
+
+    function lunarMonthDisplayName(lunar) {
+        const m = lunar.getMonth() // negative for leap months
+        return (m < 0 ? "闰" : "") + lunarMonthNames[Math.abs(m) - 1] + "月"
+    }
+
+    // Build lunar info for a single Gregorian day via lunar-javascript
+    function buildDayData(year, month, day) {
+        const lunar = Lunar.Solar.fromYmd(year, month, day).getLunar()
+        const lunarMonthName = lunarMonthDisplayName(lunar)
+        const lunarDayRaw = lunar.getDayInChinese()
+        const solarTerm = lunar.getJieQi() // solar term name if the day is one, empty otherwise
+
+        // Display convention (same as ccal): solar term > lunar month name (on day 1) > lunar day
+        let lunarDay = solarTerm
+        if (!lunarDay)
+            lunarDay = lunar.getDay() === 1 ? lunarMonthName : lunarDayRaw
+
+        return {
+            lunarDay: lunarDay,
+            lunarDayRaw: lunarDayRaw,
+            lunarMonthName: lunarMonthName,
+            fullLunarDate: lunarMonthName + lunarDayRaw,
+            solarTerm: solarTerm
+        }
+    }
+
+    // Build the lunar month header, e.g. "丙午年十月大9日始"
+    // (gan-zhi year, lunar month name, big/small month, Gregorian day of the lunar month's 1st day)
+    function buildLunarMonthHeader(lunar) {
+        const first = Lunar.Lunar.fromYmd(lunar.getYear(), lunar.getMonth(), 1).getSolar()
+        const firstDate = new Date(first.getYear(), first.getMonth() - 1, first.getDay())
+
+        // Probe 29 days after the 1st: if that day is a lunar 1st too, the month has only 29 days
+        const probe = new Date(firstDate.getTime())
+        probe.setDate(probe.getDate() + 29)
+        const probeLunar = Lunar.Solar.fromYmd(probe.getFullYear(), probe.getMonth() + 1, probe.getDate()).getLunar()
+        const big = probeLunar.getDay() !== 1
+
+        return lunar.getYearInGanZhi() + "年" + lunarMonthDisplayName(lunar) + (big ? "大" : "小") + first.getDay() + "日始"
     }
 
     function getLunarDayForDate(day, month, year, cacheVersion) {

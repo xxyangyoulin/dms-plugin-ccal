@@ -19,9 +19,8 @@ Item {
     property bool showingMonthSelector: false
     property int selectorYear: displayDate.getFullYear()
     readonly property int weekStartQt: SettingsData.firstDayOfWeek >= 0 && SettingsData.firstDayOfWeek < 7 ? SettingsData.firstDayOfWeek : Qt.locale().firstDayOfWeek
-    readonly property bool ccalAvailable: ChineseCalendarService.ccalAvailable
     readonly property string dateKey: Qt.formatDate(clock.date, "yyyy-MM-dd")
-    readonly property Item focusTarget: ccalAvailable ? previousButton : retryButton
+    readonly property Item focusTarget: previousButton
     readonly property var selectedHolidayStatus: {
         root.revision;
         return ChineseCalendarService.getHolidayStatus(selectedDate);
@@ -53,7 +52,6 @@ Item {
 
     enabled: interactive
     onDisplayDateChanged: loadMonth()
-    onCcalAvailableChanged: loadMonth()
     onDateKeyChanged: {
         if (live)
             goToToday();
@@ -67,7 +65,7 @@ Item {
     Component.onCompleted: loadMonth()
 
     function loadMonth() {
-        if (!live || !ccalAvailable)
+        if (!live)
             return;
         const year = displayDate.getFullYear();
         const month = displayDate.getMonth();
@@ -275,33 +273,18 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: Math.max(detailText.implicitHeight, retryButton.visible ? retryButton.implicitHeight : 0)
+        height: detailText.implicitHeight
         spacing: Theme.spacingXS
 
         StyledText {
             id: detailText
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - (retryButton.visible ? retryButton.width + parent.spacing : 0)
-            text: !root.ccalAvailable
-                ? I18n.trFor("chineseCalendar", "未安装 ccal")
-                : [root.selectedLunarText, root.selectedHolidayCountdown].filter(part => part !== "").join(" · ")
+            width: parent.width
+            text: [root.selectedLunarText, root.selectedHolidayCountdown].filter(part => part !== "").join(" · ")
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.onSurfaceVariant
             elide: Text.ElideRight
             maximumLineCount: 1
-        }
-
-        DActionButton {
-            id: retryButton
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !root.ccalAvailable
-            enabled: !ChineseCalendarService.ccalChecking
-            buttonSize: DashMetrics.monthNavSize
-            iconSize: DashMetrics.monthNavIconSize
-            iconName: "refresh"
-            iconColor: Theme.primary
-            tooltipText: I18n.trFor("chineseCalendar", "重新检测 ccal")
-            onClicked: ChineseCalendarService.recheckCcalAvailability()
         }
     }
 

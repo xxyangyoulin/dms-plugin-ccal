@@ -79,10 +79,7 @@ PluginSettings {
                 Rectangle {
                     readonly property string previewText: {
                         const v = ChineseCalendarService.dataVersion
-                        if (ChineseCalendarService.ccalAvailable) {
-                            return ChineseCalendarService.formatDate(modelData.format)
-                        }
-                        return modelData.format
+                        return ChineseCalendarService.formatDate(modelData.format)
                     }
 
                     width: (parent.width - Theme.spacingS * 3) / 4
@@ -175,7 +172,7 @@ PluginSettings {
     }
 
     StyledText {
-        text: "确保系统已安装 ccal 和 curl 命令。"
+        text: "假期数据需要系统安装 curl 命令并保持网络连接。"
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.surfaceVariantText
         wrapMode: Text.WordWrap

@@ -21,10 +21,6 @@ PluginComponent {
     property string formattedDate: ""
 
     function updateFormattedDate() {
-        if (!ChineseCalendarService.ccalAvailable) {
-            formattedDate = "未安装 ccal"
-            return
-        }
         const format = SettingsData.getPluginSettingsForPlugin(pluginId).dateFormat ?? "ddd MM月dd日 LL"
         formattedDate = ChineseCalendarService.formatDate(format) || ""
     }
@@ -36,9 +32,6 @@ PluginComponent {
             updateFormattedDate()
         }
         function onCurrentLunarDayChanged() {
-            updateFormattedDate()
-        }
-        function onCcalCheckCompleted() {
             updateFormattedDate()
         }
     }
@@ -56,8 +49,8 @@ PluginComponent {
     }
 
     Component.onCompleted: {
-        // Immediately load lunar data if ccal is available and data is empty
-        if (ChineseCalendarService.ccalAvailable && !ChineseCalendarService.currentLunarDay) {
+        // Immediately load lunar data if data is empty
+        if (!ChineseCalendarService.currentLunarDay) {
             ChineseCalendarService.loadCurrentMonthData()
         }
         // Initial update of formatted date
