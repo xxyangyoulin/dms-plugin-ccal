@@ -202,6 +202,11 @@ Item {
         showWeekNumbers: SettingsData.showWeekNumber
         weekColumnWidth: DashMetrics.weekColumnWidth
         weekNumberFor: date => root.weekNumberFor(date)
+        // DMS >= 2.x vertically centers the day number when a cell has no
+        // dots, which crowds the lunar label at the bottom of the cell.
+        // Return an invisible placeholder dot so the number moves back to
+        // the top of the cell, leaving room for the lunar text below.
+        dotColorsFor: date => ["transparent"]
         interactive: root.interactive
         onDayClicked: date => {
             root.selectedDate = date;
