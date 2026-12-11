@@ -29,6 +29,10 @@ To add the overview card, enable Chinese Calendar in Plugins, open the DDash ove
 1. Go to Plugin Settings.
 2. Customize the **Date Format** string (e.g., `ddd MM月dd日 LL`).
    - Supported tokens: `LL` (Lunar Date), `yyyy` (Year), `MM` (Month), etc.
+3. Configure **Calendar Display** for both the overview card and bar popup:
+   - **Highlight weekends**: Disabled by default.
+   - **Show week numbers**: Follow DMS settings (default), show, or hide.
+   - **First day of week**: Follow DMS settings (default), follow the locale, or choose any weekday.
 
 ## Permissions
 

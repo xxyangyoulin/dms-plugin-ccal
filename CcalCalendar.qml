@@ -18,7 +18,9 @@ Item {
     property int revision: 0
     property bool showingMonthSelector: false
     property int selectorYear: displayDate.getFullYear()
-    readonly property int weekStartQt: SettingsData.firstDayOfWeek >= 0 && SettingsData.firstDayOfWeek < 7 ? SettingsData.firstDayOfWeek : Qt.locale().firstDayOfWeek
+    readonly property var calendarSettings: SettingsData.getPluginSettingsForPlugin("chineseCalendar")
+    readonly property int configuredWeekStart: (calendarSettings.firstDayOfWeek ?? "system") === "system" ? SettingsData.firstDayOfWeek : Number(calendarSettings.firstDayOfWeek)
+    readonly property int weekStartQt: configuredWeekStart >= 0 && configuredWeekStart <= 7 ? (configuredWeekStart === 0 ? 7 : configuredWeekStart) : Qt.locale().firstDayOfWeek
     readonly property string dateKey: Qt.formatDate(clock.date, "yyyy-MM-dd")
     readonly property Item focusTarget: previousButton
     readonly property var selectedHolidayStatus: {
@@ -199,7 +201,8 @@ Item {
                 days.push(I18n.locale().dayName(((root.weekStartQt - 1 + index) % 7) + 1, Locale.ShortFormat));
             return days;
         }
-        showWeekNumbers: SettingsData.showWeekNumber
+        showWeekNumbers: (root.calendarSettings.showWeekNumbers ?? "system") === "system" ? SettingsData.showWeekNumber : root.calendarSettings.showWeekNumbers === "show"
+        highlightWeekends: root.calendarSettings.highlightWeekends === true
         weekColumnWidth: DashMetrics.weekColumnWidth
         weekNumberFor: date => root.weekNumberFor(date)
         // DMS >= 2.x vertically centers the day number when a cell has no

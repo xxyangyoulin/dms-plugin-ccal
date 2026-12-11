@@ -30,6 +30,54 @@ PluginSettings {
         color: Theme.surfaceVariant
     }
 
+    StyledText {
+        text: "日历显示"
+        font.pixelSize: Theme.fontSizeMedium
+        font.weight: Font.DemiBold
+        color: Theme.surfaceText
+    }
+
+    ToggleSetting {
+        settingKey: "highlightWeekends"
+        label: "高亮周末"
+        description: "在卡片和弹出日历中突出显示周末日期及星期标题"
+        defaultValue: false
+    }
+
+    SelectionSetting {
+        settingKey: "showWeekNumbers"
+        label: "显示周数"
+        options: [
+            { label: "跟随 DMS 设置", value: "system" },
+            { label: "显示", value: "show" },
+            { label: "隐藏", value: "hide" }
+        ]
+        defaultValue: "system"
+    }
+
+    SelectionSetting {
+        settingKey: "firstDayOfWeek"
+        label: "每周起始日"
+        options: [
+            { label: "跟随 DMS 设置", value: "system" },
+            { label: "跟随区域设置", value: "-1" },
+            { label: "星期一", value: "1" },
+            { label: "星期二", value: "2" },
+            { label: "星期三", value: "3" },
+            { label: "星期四", value: "4" },
+            { label: "星期五", value: "5" },
+            { label: "星期六", value: "6" },
+            { label: "星期日", value: "7" }
+        ]
+        defaultValue: "system"
+    }
+
+    StyledRect {
+        width: parent.width
+        height: 1
+        color: Theme.surfaceVariant
+    }
+
     // Date format section
     StyledText {
         text: "日期格式"
