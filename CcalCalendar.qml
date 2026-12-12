@@ -244,7 +244,10 @@ Item {
                 color: {
                     if (selected)
                         return Theme.onPrimary;
-                    const base = holiday?.isHoliday ? Theme.error : holiday?.isWorkday ? Theme.success : Theme.onSurfaceVariant;
+                    const base = holiday?.isHoliday ? Theme.error
+                        : holiday?.isWorkday ? Theme.success
+                        : monthGrid.highlightWeekends && monthGrid.isWeekend(dayDate) ? monthGrid.weekendColor
+                        : Theme.onSurfaceVariant;
                     return inMonth ? base : Theme.withAlpha(base, 0.38);
                 }
                 horizontalAlignment: Text.AlignHCenter
